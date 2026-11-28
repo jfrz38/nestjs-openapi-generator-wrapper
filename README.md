@@ -20,19 +20,15 @@ TypeScript compilation error.
 > over idiomatic handwritten NestJS controllers. It is not a replacement for
 > every `typescript-nestjs` OpenAPI Generator workflow.
 
-## Requirements
+## Installation
+
+Requirements:
 
 - Node.js 24 or newer.
 - Java 11 or newer. The main integration suite uses JDK 17, and compatibility
   tests also cover Java 11 and 25.
 - A NestJS application using the Express platform.
 - `class-validator` available at runtime because generated DTOs import it.
-
-The package pins `@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI
-Generator 7.14.0. A consumer-level `openapitools.json` cannot override the Java
-generator version used by this wrapper.
-
-## Installation
 
 Install the wrapper as a development dependency and `class-validator` as an
 application dependency:
@@ -41,6 +37,10 @@ application dependency:
 npm install class-validator
 npm install -D @jfrz38/nestjs-open-api-generator-wrapper
 ```
+
+The package pins `@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI
+Generator 7.14.0. A consumer-level `openapitools.json` cannot override the Java
+generator version used by this wrapper.
 
 ## Quick start
 
