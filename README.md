@@ -39,7 +39,7 @@ npm install -D @jfrz38/nestjs-open-api-generator-wrapper
 ```
 
 The package pins `@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI
-Generator 7.14.0. A consumer-level `openapitools.json` cannot override the Java
+Generator 7.28.0. A consumer-level `openapitools.json` cannot override the Java
 generator version used by this wrapper.
 
 ## Quick start
