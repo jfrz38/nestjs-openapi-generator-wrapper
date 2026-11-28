@@ -249,6 +249,9 @@ Use a Dockerfile like this:
 
 ```Dockerfile
 # syntax=docker/dockerfile:1.7
+
+# Shared Node.js and pnpm toolchain for dependency, generation, and build stages.
+# The digest makes the build reproducible across supported platforms.
 FROM node:24-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623 AS base
 
 ARG PNPM_VERSION=11.1.3
@@ -259,37 +262,50 @@ ENV CI=true
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 WORKDIR /usr/src/app/code
 
+# Install all dependencies, including the wrapper and build tools.
+# Copy manifests first so application source changes reuse this layer.
 FROM base AS dependencies
 COPY code/package.json code/pnpm-lock.yaml code/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
+# Create a separate production-only dependency tree for the runtime image.
+# Installing it independently avoids copying or pruning development dependencies.
 FROM base AS production-dependencies
 COPY code/package.json code/pnpm-lock.yaml code/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile
 
+# Java is needed only while OpenAPI Generator creates the TypeScript sources.
+# This stage is discarded after its generated output is copied into the builder.
 FROM dependencies AS generator
 RUN apt-get update \
     && apt-get install -y --no-install-recommends default-jre-headless \
     && rm -rf /var/lib/apt/lists/*
+
+# Copy the contract separately so only contract changes invalidate generation.
 COPY api/openapi.yaml /usr/src/app/api/openapi.yaml
 RUN pnpm run generate:openapi
 
+# Compile the application against the sources produced in the generator stage.
 FROM dependencies AS builder
 COPY code/ ./
 COPY --from=generator /usr/src/app/code/src/generated ./src/generated
 RUN pnpm run build
 
+# Start again from a smaller Node.js image. Java, pnpm, source files, the
+# generator, and development dependencies are not copied into this stage.
 FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS production
 
 ENV NODE_ENV=production
 WORKDIR /usr/src/app/code
 
+# Copy only the dependencies and compiled files required at runtime.
 COPY --from=production-dependencies --chown=node:node /usr/src/app/code/node_modules ./node_modules
 COPY --from=builder --chown=node:node /usr/src/app/code/dist ./dist
 COPY --chown=node:node code/package.json ./
 
+# Run the application without root privileges.
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
