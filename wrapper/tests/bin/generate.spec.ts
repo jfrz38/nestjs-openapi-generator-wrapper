@@ -26,6 +26,7 @@ describe('CLI', () => {
         const additionalProperties = 'ap';
         const globalProperty = 'gp';
         const generatorIgnoreFile = 'gif';
+        const generatorConfigPath = 'openapitools.custom.json';
         const isCleanOutputEnabled = true;
 
         process.argv.push(
@@ -35,6 +36,7 @@ describe('CLI', () => {
             '--additional-properties', additionalProperties,
             '--global-property', globalProperty,
             '--ignore-file-override', generatorIgnoreFile,
+            '--generator-config', generatorConfigPath,
             '--clean-output'
         );
 
@@ -49,6 +51,7 @@ describe('CLI', () => {
             additionalProperties,
             globalProperty,
             generatorIgnoreFile,
+            generatorConfigPath,
             isCleanOutputEnabled
         }
         expect(generate).toHaveBeenNthCalledWith(1, expectedRequiredOptions, expectedOptionalOptions);

@@ -14,7 +14,7 @@ import { DefaultConfig } from './config/default-config';
 import { assertSupportedControllerContract } from './contract/validate-controller-contract';
 import { OptionalOptions, RequiredOptions } from './types/types';
 
-type ResolvedOptions = Required<OptionalOptions> & RequiredOptions & {
+type ResolvedOptions = Required<Omit<OptionalOptions, 'generatorConfigPath'>> & RequiredOptions & {
     generatorConfigPath: string;
     generatorPath: string;
 };
@@ -36,7 +36,7 @@ export function generate(mandatoryOptions: RequiredOptions, optionalOptions?: Op
 
 function resolveAndValidateOptions(
     mandatoryOptions: RequiredOptions,
-    optionalOptions: Required<OptionalOptions>
+    optionalOptions: DefaultConfig
 ): ResolvedOptions {
     if (!mandatoryOptions.outputDir?.trim()) {
         throw new Error('Output directory must not be empty.');
@@ -46,7 +46,9 @@ function resolveAndValidateOptions(
     const specPath = resolveRequiredPath(mandatoryOptions.specPath, 'OpenAPI input', outputDir);
     const templateDir = resolveRequiredPath(optionalOptions.templateDir, 'Template directory', outputDir);
     const generatorIgnoreFile = resolveRequiredPath(optionalOptions.generatorIgnoreFile, 'Generator ignore file', outputDir);
-    const generatorConfigPath = resolve(__dirname, '..', 'openapitools.json');
+    const generatorConfigPath = optionalOptions.generatorConfigPath === undefined
+        ? resolve(__dirname, '..', 'openapitools.json')
+        : resolveRequiredPath(optionalOptions.generatorConfigPath, 'OpenAPI Generator configuration', outputDir);
     const runtimePath = resolve(process.execPath);
 
     assertFile(specPath, 'OpenAPI input', outputDir);
