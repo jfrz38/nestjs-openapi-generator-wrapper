@@ -14,6 +14,7 @@ program
   .option('--additional-properties <properties>', 'Additional properties')
   .option('--global-property <property>', 'Global property')
   .option('--ignore-file-override <path>', 'OpenApi ignore file path')
+  .option('--generator-config <path>', 'OpenAPI Generator configuration file path')
   .option('--clean-output', 'Remove and overwrite the output directory');
 
 program.parse(process.argv);
@@ -34,6 +35,7 @@ const optionalOptions: OptionalOptions = {
   additionalProperties: options.additionalProperties,
   globalProperty: options.globalProperty,
   generatorIgnoreFile: options.ignoreFileOverride,
+  generatorConfigPath: options.generatorConfig,
   isCleanOutputEnabled: options.cleanOutput
 };
 
