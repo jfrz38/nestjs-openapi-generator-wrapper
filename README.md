@@ -67,22 +67,22 @@ Extend the generated controller and implement its protected methods:
 
 ```ts
 import { Injectable } from '@nestjs/common';
-import type { Request, Response } from 'express';
 import { UsersApi } from './generated/api/users.api';
 import { UserDto } from './generated/model/user.dto';
 
 @Injectable()
-export class UsersController extends UsersApi {
-  protected getUsers(
-    _request: Request,
-    _response: Response,
-  ): UserDto[] {
+export class MyUserController extends UsersApi {
+  protected getUsers(): UserDto[] {
     return [];
   }
 }
 ```
 
-Register `UsersController` in a NestJS module. The inherited concrete handler
+The generated abstract signature includes `Request` and `Response` as its final
+parameters, but an override may omit them when unused. A constructor is also
+unnecessary unless the implementation injects dependencies.
+
+Register `MyUserController` in a NestJS module. The inherited concrete handler
 keeps the route and HTTP behavior aligned with the OpenAPI operation.
 
 See [`example/`](example/) for a complete contract and its generated output.
@@ -197,7 +197,13 @@ transformation strategy, commonly through NestJS `ValidationPipe`.
 These are the wrapper's tested guarantees, not the complete feature set of the
 pinned `typescript-nestjs` generator.
 
-## Generate during a Docker build
+## Using in production
+
+The generated source must be available before the NestJS application is
+compiled. Generate it during the build, or provide previously generated and
+reviewed files as an explicit build input.
+
+### Generate during the Docker build
 
 A multi-stage build can run the wrapper with Java and development dependencies,
 compile the generated source, and copy only runtime dependencies and `dist` into
