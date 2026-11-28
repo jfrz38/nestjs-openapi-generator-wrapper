@@ -39,7 +39,7 @@ describeIntegration('template integration', () => {
         return outputDir;
     }
 
-    function generateFromCaller(callerDir: string) {
+    function generateFromCaller(callerDir: string, generatorConfigPath?: string) {
         const outputDir = join(callerDir, 'generated');
         const emptyIgnoreFile = join(callerDir, '.openapi-generator-ignore');
         const originalCwd = process.cwd();
@@ -56,6 +56,7 @@ describeIntegration('template integration', () => {
                 outputDir
             }, {
                 generatorIgnoreFile: emptyIgnoreFile,
+                generatorConfigPath,
                 globalProperty: 'apis,models,supportingFiles'
             });
         } finally {
@@ -342,5 +343,17 @@ describeIntegration('template integration', () => {
 
         expect(generateFromCaller(callerDir)).toBe(pinnedGeneratorVersion);
         expect(readFileSync(callerConfigPath, 'utf8')).toBe(callerConfig);
+    });
+
+    it('uses an explicitly provided generator configuration', () => {
+        const callerDir = join(tempDir, 'caller-with-explicit-config');
+        const callerConfigPath = join(callerDir, 'openapitools.custom.json');
+        mkdirSync(callerDir);
+        writeFileSync(callerConfigPath, `${JSON.stringify({
+            'generator-cli': { version: pinnedGeneratorVersion }
+        }, null, 2)}\n`);
+
+        expect(generateFromCaller(callerDir, callerConfigPath)).toBe(pinnedGeneratorVersion);
+        expect(existsSync(join(callerDir, 'generated', 'api', 'reports.api.ts'))).toBe(true);
     });
 });

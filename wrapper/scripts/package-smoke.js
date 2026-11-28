@@ -34,7 +34,6 @@ function assert(condition, message) {
 
 function runGenerationSmoke(installedPackageRoot) {
     const specPath = join(consumerDirectory, 'openapi.yaml');
-    const outputDirectory = join(consumerDirectory, 'generated');
     const ignoreFile = join(consumerDirectory, '.openapi-generator-ignore');
     writeFileSync(specPath, [
         'openapi: 3.0.3',
@@ -53,25 +52,39 @@ function runGenerationSmoke(installedPackageRoot) {
     ].join('\n'));
     writeFileSync(ignoreFile, '');
 
-    execFileSync(process.execPath, [
-        join(installedPackageRoot, 'dist', 'bin', 'generate.js'),
-        '--input', specPath,
-        '--output', outputDirectory,
-        '--ignore-file-override', ignoreFile,
-        '--global-property', 'apis,models,supportingFiles'
-    ], {
-        cwd: consumerDirectory,
-        env: { ...process.env, PWD: consumerDirectory, INIT_CWD: consumerDirectory },
-        stdio: 'inherit'
-    });
+    function generateAndAssert(outputDirectory, additionalArguments = []) {
+        execFileSync(process.execPath, [
+            join(installedPackageRoot, 'dist', 'bin', 'generate.js'),
+            '--input', specPath,
+            '--output', outputDirectory,
+            '--ignore-file-override', ignoreFile,
+            '--global-property', 'apis,models,supportingFiles',
+            ...additionalArguments
+        ], {
+            cwd: consumerDirectory,
+            env: { ...process.env, PWD: consumerDirectory, INIT_CWD: consumerDirectory },
+            stdio: 'inherit'
+        });
 
-    assert(existsSync(join(outputDirectory, 'api', 'health.api.ts')), 'Compatibility smoke did not generate the expected API file.');
-    const generatedVersion = readFileSync(join(outputDirectory, '.openapi-generator', 'VERSION'), 'utf8').trim();
-    assert(
-        generatedVersion === generatorConfig['generator-cli'].version,
-        `Compatibility smoke used OpenAPI Generator '${generatedVersion}' instead of '${generatorConfig['generator-cli'].version}'.`
-    );
+        assert(existsSync(join(outputDirectory, 'api', 'health.api.ts')), 'Compatibility smoke did not generate the expected API file.');
+        const generatedVersion = readFileSync(join(outputDirectory, '.openapi-generator', 'VERSION'), 'utf8').trim();
+        assert(
+            generatedVersion === generatorConfig['generator-cli'].version,
+            `Compatibility smoke used OpenAPI Generator '${generatedVersion}' instead of '${generatorConfig['generator-cli'].version}'.`
+        );
+    }
+
+    generateAndAssert(join(consumerDirectory, 'generated'));
     assert(!existsSync(join(consumerDirectory, 'openapitools.json')), 'Compatibility smoke created a consumer openapitools.json.');
+
+    const customGeneratorConfig = join(consumerDirectory, 'openapitools.custom.json');
+    writeFileSync(customGeneratorConfig, JSON.stringify({
+        'generator-cli': { version: generatorConfig['generator-cli'].version }
+    }));
+    generateAndAssert(
+        join(consumerDirectory, 'generated-with-custom-config'),
+        ['--generator-config', customGeneratorConfig]
+    );
 }
 
 try {

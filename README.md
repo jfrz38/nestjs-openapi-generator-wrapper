@@ -38,9 +38,10 @@ npm install class-validator
 npm install -D @jfrz38/nestjs-open-api-generator-wrapper
 ```
 
-The package pins `@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI
-Generator 7.28.0. A consumer-level `openapitools.json` cannot override the Java
-generator version used by this wrapper.
+By default, the package uses its bundled configuration, which pins
+`@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI Generator 7.28.0.
+An alternative configuration is used only when it is explicitly selected with
+`--generator-config` or the equivalent library option.
 
 ## Quick start
 
@@ -113,9 +114,9 @@ openapi-generator-cli --openapitools ./openapitools.json generate \
   --global-property=apis,models
 ```
 
-The wrapper additionally performs input and contract validation, controls the
-pinned generator configuration, and applies safe output replacement when
-`--clean-output` is enabled.
+The wrapper additionally performs input and contract validation, selects the
+bundled generator configuration by default, and applies safe output replacement
+when `--clean-output` is enabled.
 
 Generated controllers:
 
@@ -151,7 +152,38 @@ nestjs-openapi-wrapper --input <spec> --output <dir> [options]
 | `--additional-properties <value>` | No | `modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api` | OpenAPI Generator additional properties |
 | `--global-property <value>` | No | `apis,models` | OpenAPI Generator global properties |
 | `--ignore-file-override <path>` | No | Bundled ignore file | Custom OpenAPI ignore file |
+| `--generator-config <path>` | No | Bundled `openapitools.json` | Custom OpenAPI Generator configuration file |
 | `--clean-output` | No | `false` | Safely replace the output after successful generation |
+
+Select a consumer-owned OpenAPI Generator configuration explicitly:
+
+```bash
+nestjs-openapi-wrapper \
+  --input ./api/openapi.yaml \
+  --output ./src/generated \
+  --generator-config ./config/openapitools.json
+```
+
+The wrapper does not discover an `openapitools.json` from the consumer's current
+directory. Without this option, it always uses the file bundled in the package.
+The supplied path must identify an accessible file.
+
+The library API exposes the same opt-in behavior:
+
+```ts
+import { generate } from '@jfrz38/nestjs-open-api-generator-wrapper';
+
+generate(
+  { specPath: './api/openapi.yaml', outputDir: './src/generated' },
+  { generatorConfigPath: './config/openapitools.json' },
+);
+```
+
+Alternative OpenAPI Generator configurations and versions are the consumer's
+responsibility. They may be incompatible with the wrapper's templates or
+generated contract and are not part of the wrapper's officially tested
+compatibility guarantees. Those guarantees apply to the bundled configuration
+and pinned version.
 
 Without `--clean-output`, generation writes into the existing directory:
 matching files can be overwritten while obsolete files remain.

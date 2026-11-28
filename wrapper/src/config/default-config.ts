@@ -1,9 +1,11 @@
 import path from "path";
 import { OptionalOptions } from "../types/types";
 
+type DefaultedOptions = Required<Omit<OptionalOptions, 'generatorConfigPath'>>;
+
 export class DefaultConfig {
 
-    private readonly DEFAULTS: Required<OptionalOptions> = {
+    private readonly DEFAULTS: DefaultedOptions = {
         templateDir: path.resolve(__dirname, '..', 'templates'),
         additionalProperties: "modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api",
         globalProperty: "apis,models",
@@ -15,10 +17,11 @@ export class DefaultConfig {
     readonly additionalProperties: string;
     readonly globalProperty: string;
     readonly generatorIgnoreFile: string;
+    readonly generatorConfigPath?: string;
     readonly isCleanOutputEnabled: boolean;
 
     constructor(options: OptionalOptions = {}) {
-        const configOptions: Required<OptionalOptions> = {
+        const configOptions: DefaultedOptions = {
             templateDir: options.templateDir ?? this.DEFAULTS.templateDir,
             additionalProperties: options.additionalProperties ?? this.DEFAULTS.additionalProperties,
             globalProperty: options.globalProperty ?? this.DEFAULTS.globalProperty,
@@ -30,6 +33,7 @@ export class DefaultConfig {
         this.additionalProperties = configOptions.additionalProperties;
         this.globalProperty = configOptions.globalProperty;
         this.generatorIgnoreFile = configOptions.generatorIgnoreFile;
+        this.generatorConfigPath = options.generatorConfigPath;
         this.isCleanOutputEnabled = configOptions.isCleanOutputEnabled;
     }
 }
