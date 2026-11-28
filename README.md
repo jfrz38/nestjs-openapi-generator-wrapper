@@ -85,6 +85,12 @@ unnecessary unless the implementation injects dependencies.
 Register `MyUserController` in a NestJS module. The inherited concrete handler
 keeps the route and HTTP behavior aligned with the OpenAPI operation.
 
+Custom NestJS metadata can be declared directly on protected implementations.
+Generated controllers propagate metadata from decorators such as `SetMetadata`,
+`Reflector.createDecorator`, `UseGuards`, and `UseInterceptors` to the concrete
+handler returned by `ExecutionContext.getHandler()`. Each controller instance
+uses an isolated handler, so separate subclasses can declare different values.
+
 See [`example/`](example/) for a complete contract and its generated output.
 
 ## How generation works

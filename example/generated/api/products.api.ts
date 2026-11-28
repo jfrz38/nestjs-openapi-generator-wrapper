@@ -20,6 +20,14 @@ import { ProductDto } from '../model/product.dto';
 @Nest.UsePipes(Nest.ValidationPipe)
 export abstract class ProductsApi {
 
+  constructor() {
+    this.doCreateProduct = bindGeneratedHandlerMetadata(
+      this,
+      this.doCreateProduct,
+      "createProduct"
+    );
+  }
+
   protected abstract createProduct(newProductDto: NewProductDto, request: Request, response: Response): ProductDto | Promise<ProductDto>;
 
   
@@ -40,6 +48,32 @@ newProductDto: NewProductDto, @Nest.Req() request: Request, @Nest.Res({ passthro
       return this.createProduct(newProductDto, request, response);
     }
 
+}
+
+function bindGeneratedHandlerMetadata<TArguments extends unknown[], TResult>(
+    instance: object,
+    generatedHandler: (...args: TArguments) => TResult,
+    implementationName: string
+): (...args: TArguments) => TResult {
+    const boundHandler = generatedHandler.bind(instance);
+    const implementation = Reflect.get(instance, implementationName);
+
+    if (typeof implementation === 'function') {
+        copyOwnMetadata(implementation, boundHandler);
+    }
+    copyOwnMetadata(generatedHandler, boundHandler);
+
+    return boundHandler;
+}
+
+function copyOwnMetadata(source: Function, target: Function): void {
+    for (const metadataKey of Reflect.getOwnMetadataKeys(source)) {
+        Reflect.defineMetadata(
+            metadataKey,
+            Reflect.getOwnMetadata(metadataKey, source),
+            target
+        );
+    }
 }
 
 /**

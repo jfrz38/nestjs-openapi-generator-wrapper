@@ -19,6 +19,14 @@ import { UserDto } from '../model/user.dto';
 @Nest.UsePipes(Nest.ValidationPipe)
 export abstract class UsersApi {
 
+  constructor() {
+    this.doGetUsers = bindGeneratedHandlerMetadata(
+      this,
+      this.doGetUsers,
+      "getUsers"
+    );
+  }
+
   protected abstract getUsers(request: Request, response: Response): Array<UserDto> | Promise<Array<UserDto>>;
 
   
@@ -32,6 +40,32 @@ export abstract class UsersApi {
       return this.getUsers(request, response);
     }
 
+}
+
+function bindGeneratedHandlerMetadata<TArguments extends unknown[], TResult>(
+    instance: object,
+    generatedHandler: (...args: TArguments) => TResult,
+    implementationName: string
+): (...args: TArguments) => TResult {
+    const boundHandler = generatedHandler.bind(instance);
+    const implementation = Reflect.get(instance, implementationName);
+
+    if (typeof implementation === 'function') {
+        copyOwnMetadata(implementation, boundHandler);
+    }
+    copyOwnMetadata(generatedHandler, boundHandler);
+
+    return boundHandler;
+}
+
+function copyOwnMetadata(source: Function, target: Function): void {
+    for (const metadataKey of Reflect.getOwnMetadataKeys(source)) {
+        Reflect.defineMetadata(
+            metadataKey,
+            Reflect.getOwnMetadata(metadataKey, source),
+            target
+        );
+    }
 }
 
 /**

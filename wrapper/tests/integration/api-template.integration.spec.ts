@@ -129,6 +129,8 @@ describeIntegration('template integration', () => {
         expect(generatedApi).toContain('@Nest.HttpCode(204)');
         expect(generatedApi).toContain('return Nest.Head(path);');
         expect(generatedApi).toContain('return Nest.Options(path);');
+        expect(generatedApi).toContain('this.doGetWidget = bindGeneratedHandlerMetadata(');
+        expect(generatedApi).toContain('copyOwnMetadata(implementation, boundHandler);');
         expect(generatedApi).not.toContain('let mode =');
         expect(generatedApi).not.toContain('*/ unexpectedly');
 
