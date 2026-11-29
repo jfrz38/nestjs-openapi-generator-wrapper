@@ -4,6 +4,7 @@ export type OptionalOptions = {
     globalProperty?: string;
     generatorIgnoreFile?: string;
     isCleanOutputEnabled?: boolean;
+    propagateHandlerMetadata?: boolean;
 }
 
 export type RequiredOptions = {

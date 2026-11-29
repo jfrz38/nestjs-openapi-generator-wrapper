@@ -178,6 +178,32 @@ on arrow-function fields initialized after `super()` is not available while
 the generated base constructor runs. Tools that inspect only class prototypes
 instead of NestJS runtime handlers are outside this guarantee.
 
+Metadata propagation is enabled by default. To preserve the previous generated
+handler behavior for every controller in one generation run, disable it and
+regenerate:
+
+```bash
+npx @jfrz38/nestjs-open-api-generator-wrapper \
+  --input ./example/openapi.yml \
+  --output ./example/generated \
+  --no-handler-metadata-propagation \
+  --clean-output
+```
+
+The library API exposes the equivalent option:
+
+```ts
+generate(
+  { specPath: './example/openapi.yml', outputDir: './example/generated' },
+  { propagateHandlerMetadata: false },
+);
+```
+
+When disabled, decorators on `getUsers` are not copied to `doGetUsers`.
+Class-level metadata still works normally. This is a generation-time,
+all-controllers compatibility option rather than a runtime or per-operation
+switch.
+
 ## What the generated controller owns
 
 [`generated/api/users.api.ts`](generated/api/users.api.ts) contains both the

@@ -49,9 +49,27 @@ describe('CLI', () => {
             additionalProperties,
             globalProperty,
             generatorIgnoreFile,
-            isCleanOutputEnabled
+            isCleanOutputEnabled,
+            propagateHandlerMetadata: true
         }
         expect(generate).toHaveBeenNthCalledWith(1, expectedRequiredOptions, expectedOptionalOptions);
+    });
+
+    it('can disable generated handler metadata propagation', () => {
+        const { generate } = require('../../src/index');
+
+        process.argv.push(
+            '-i', 'spec.yaml',
+            '-o', 'dist/generated',
+            '--no-handler-metadata-propagation'
+        );
+
+        require('../../src/bin/generate');
+
+        expect(generate).toHaveBeenCalledWith(
+            expect.any(Object),
+            expect.objectContaining({ propagateHandlerMetadata: false })
+        );
     });
 
     it('exits if required options are missing', () => {

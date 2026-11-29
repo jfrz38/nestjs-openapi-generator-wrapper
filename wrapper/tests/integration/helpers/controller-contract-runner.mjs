@@ -75,6 +75,10 @@ Nest.UseGuards(HandlerMetadataGuard)(
 Nest.Controller('request-scoped')(RequestScopedWidgetsController);
 Nest.Injectable({ scope: Nest.Scope.REQUEST })(RequestScopedWidgetsController);
 
+const metadataProbe = new SingletonWidgetsController();
+assert.notEqual(metadataProbe.doGetWidget, WidgetsApi.prototype.doGetWidget);
+assert.equal(metadataProbe.doDeleteJob, WidgetsApi.prototype.doDeleteJob);
+
 class TestModule {}
 Nest.Module({
     controllers: [SingletonWidgetsController, RequestScopedWidgetsController],

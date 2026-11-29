@@ -47,19 +47,29 @@ function bindGeneratedHandlerMetadata<TArguments extends unknown[], TResult>(
     generatedHandler: (...args: TArguments) => TResult,
     implementationName: string
 ): (...args: TArguments) => TResult {
-    const boundHandler = generatedHandler.bind(instance);
     const implementation = Reflect.get(instance, implementationName);
 
-    if (typeof implementation === 'function') {
-        copyOwnMetadata(implementation, boundHandler);
+    if (typeof implementation !== 'function') {
+        return generatedHandler;
     }
+    const implementationMetadataKeys = Reflect.getOwnMetadataKeys(implementation);
+    if (implementationMetadataKeys.length === 0) {
+        return generatedHandler;
+    }
+
+    const boundHandler = generatedHandler.bind(instance);
+    copyOwnMetadata(implementation, boundHandler, implementationMetadataKeys);
     copyOwnMetadata(generatedHandler, boundHandler);
 
     return boundHandler;
 }
 
-function copyOwnMetadata(source: Function, target: Function): void {
-    for (const metadataKey of Reflect.getOwnMetadataKeys(source)) {
+function copyOwnMetadata(
+    source: Function,
+    target: Function,
+    metadataKeys = Reflect.getOwnMetadataKeys(source)
+): void {
+    for (const metadataKey of metadataKeys) {
         Reflect.defineMetadata(
             metadataKey,
             Reflect.getOwnMetadata(metadataKey, source),

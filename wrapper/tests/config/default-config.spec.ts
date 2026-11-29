@@ -11,6 +11,7 @@ describe('DefaultConfig', () => {
         expect(config.globalProperty).toBe(config['DEFAULTS'].globalProperty);
         expect(config.generatorIgnoreFile).toBe(config['DEFAULTS'].generatorIgnoreFile);
         expect(config.isCleanOutputEnabled).toBe(config['DEFAULTS'].isCleanOutputEnabled);
+        expect(config.propagateHandlerMetadata).toBe(config['DEFAULTS'].propagateHandlerMetadata);
     });
 
     it('should override templatesDir', () => {
@@ -53,6 +54,12 @@ describe('DefaultConfig', () => {
         expect(config.isCleanOutputEnabled).toBe(value);
     });
 
+    it('should override handler metadata propagation', () => {
+        const config = new DefaultConfig({ propagateHandlerMetadata: false });
+
+        expect(config.propagateHandlerMetadata).toBe(false);
+    });
+
     it('should override when all values are used', () => {
         const options: Required<OptionalOptions> = {
             templateDir: './tpl',
@@ -60,6 +67,7 @@ describe('DefaultConfig', () => {
             globalProperty: 'gp',
             generatorIgnoreFile: './ignore',
             isCleanOutputEnabled: true,
+            propagateHandlerMetadata: false,
         }
         const config = new DefaultConfig(options);
 
@@ -68,6 +76,7 @@ describe('DefaultConfig', () => {
         expect(config.globalProperty).toBe('gp');
         expect(config.generatorIgnoreFile).toBe('./ignore');
         expect(config.isCleanOutputEnabled).toBe(true);
+        expect(config.propagateHandlerMetadata).toBe(false);
     });
 
     it('when some options are provided, others should use defaults', () => {
@@ -82,6 +91,7 @@ describe('DefaultConfig', () => {
         expect(config.templateDir).toBe(config['DEFAULTS'].templateDir);
         expect(config.globalProperty).toBe(config['DEFAULTS'].globalProperty);
         expect(config.generatorIgnoreFile).toBe(config['DEFAULTS'].generatorIgnoreFile);
+        expect(config.propagateHandlerMetadata).toBe(config['DEFAULTS'].propagateHandlerMetadata);
     });
 
 });

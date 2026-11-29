@@ -8,7 +8,8 @@ export class DefaultConfig {
         additionalProperties: "modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api",
         globalProperty: "apis,models",
         generatorIgnoreFile: path.resolve(__dirname, '.openapi-generator-ignore'),
-        isCleanOutputEnabled: false
+        isCleanOutputEnabled: false,
+        propagateHandlerMetadata: true
     }
 
     readonly templateDir: string;
@@ -16,6 +17,7 @@ export class DefaultConfig {
     readonly globalProperty: string;
     readonly generatorIgnoreFile: string;
     readonly isCleanOutputEnabled: boolean;
+    readonly propagateHandlerMetadata: boolean;
 
     constructor(options: OptionalOptions = {}) {
         const configOptions: Required<OptionalOptions> = {
@@ -23,7 +25,8 @@ export class DefaultConfig {
             additionalProperties: options.additionalProperties ?? this.DEFAULTS.additionalProperties,
             globalProperty: options.globalProperty ?? this.DEFAULTS.globalProperty,
             generatorIgnoreFile: options.generatorIgnoreFile ?? this.DEFAULTS.generatorIgnoreFile,
-            isCleanOutputEnabled: options.isCleanOutputEnabled ?? this.DEFAULTS.isCleanOutputEnabled
+            isCleanOutputEnabled: options.isCleanOutputEnabled ?? this.DEFAULTS.isCleanOutputEnabled,
+            propagateHandlerMetadata: options.propagateHandlerMetadata ?? this.DEFAULTS.propagateHandlerMetadata
         };
 
         this.templateDir = configOptions.templateDir;
@@ -31,5 +34,6 @@ export class DefaultConfig {
         this.globalProperty = configOptions.globalProperty;
         this.generatorIgnoreFile = configOptions.generatorIgnoreFile;
         this.isCleanOutputEnabled = configOptions.isCleanOutputEnabled;
+        this.propagateHandlerMetadata = configOptions.propagateHandlerMetadata;
     }
 }
