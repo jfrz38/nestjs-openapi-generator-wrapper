@@ -1,327 +1,387 @@
-# OpenAPI Custom Wrapper
+# NestJS OpenAPI Generator Wrapper
 
-[![npm](https://img.shields.io/npm/v/@jfrz38/nestjs-open-api-generator-wrapper)](https://www.npmjs.com/package/@jfrz38/nestjs-open-api-generator-wrapper)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/jfrz38/nestjs-openapi-generator-wrapper/protect-branch.yml)](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/actions)
-[![license](https://img.shields.io/npm/l/@jfrz38/nestjs-open-api-generator-wrapper)](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/blob/main/LICENSE)
-[![NPM Downloads](https://img.shields.io/npm/dm/@jfrz38/nestjs-open-api-generator-wrapper)](https://www.npmjs.com/package/@jfrz38/nestjs-open-api-generator-wrapper)
+[![npm version](https://img.shields.io/npm/v/@jfrz38/nestjs-open-api-generator-wrapper)](https://www.npmjs.com/package/@jfrz38/nestjs-open-api-generator-wrapper)
+[![Build and tests](https://img.shields.io/github/actions/workflow/status/jfrz38/nestjs-openapi-generator-wrapper/protect-branch.yml?branch=develop&label=build%20%26%20tests)](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/actions/workflows/protect-branch.yml)
+[![Integration tests](https://img.shields.io/github/actions/workflow/status/jfrz38/nestjs-openapi-generator-wrapper/integration_tests.yml?branch=develop&label=integration)](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/actions/workflows/integration_tests.yml)
+[![npm downloads](https://img.shields.io/npm/dm/@jfrz38/nestjs-open-api-generator-wrapper)](https://www.npmjs.com/package/@jfrz38/nestjs-open-api-generator-wrapper)
+[![license](https://img.shields.io/npm/l/@jfrz38/nestjs-open-api-generator-wrapper)](LICENSE)
 
-An **opinionated wrapper** around [`openapi-generator`](https://www.npmjs.com/package/@openapitools/openapi-generator-cli) for generating TypeScript code to be implemented in NestJS applications using a class and folder structure closer to what I use to use, inspired by Java and Spring Boot-style patterns.
+An opinionated wrapper around
+[`openapi-generator`](https://www.npmjs.com/package/@openapitools/openapi-generator-cli)
+that generates abstract NestJS controllers and validated DTOs from an OpenAPI
+contract.
 
-> ⚠️ This project reflects my personal opinion on how `Dto` classes and controllers could  be generated. It is not meant to be a universal solution or to replace the standard behavior of openapi-generator.
+The generated controllers own the HTTP routes, decorators, parameter conversion,
+status codes, and validation. Your controllers extend them and implement the
+application behavior. A contract change that is not implemented becomes a
+TypeScript compilation error.
 
-## Core idea
-
-This wrapper generates **abstract NestJS controllers** from your OpenAPI spec.
-
-Generated classes contain all HTTP wiring (like `@Controller` or HTTP-related tags, `@Get`, `@Post`, `@Req`, `@Body`... and also params and DTOs).
-
-Once the code is generated based on your OpenAPI you only need to **extend those classes and implement the abstract methods**. Nothing else because all HTTP concerns are already handled by the generated code.
-
-```ts
-import { Injectable } from '@nestjs/common';
-import { UsersApi } from './path/to/generated/api/users.api';
-import { UserDto } from './path/to/generated/model/user.dto';
-
-@Injectable()
-export class MyUserController extends UsersApi {
-    constructor() { super(); }
-
-    protected getUsers(): UserDto[] {
-        return [];
-    }
-}
-```
-
-### What this means
-
-- No HTTP decorators in your code.
-- No manual DTO wiring.
-- No risk of missing endpoints.
-- OpenAPI is the single source of truth.
-- If the spec changes and you don't implement it, TypeScript fails the build.
-- Controllers are already fully wired to HTTP via generated decorators.
-
-This is intentionally closer to **Spring Boot-style contract enforcement** than idiomatic NestJS.
-
-## Main Features
-
-- Generates **abstract NestJS controllers**, enforcing all methods defined in the OpenAPI spec.
-- Generates **models, DTOs, and routes** following a more modular and organized structure, avoiding the clutter typical of the default `openapi-generator` output among with validation.
-- Simple configuration: it is just necessary to specify the OpenAPI yaml definition folder and the destination folder.
-- Under the hood, it **still uses** `openapi-generator`, so the output is equivalent to running the generator (among custom templates) directly with the correct parameters—but much easier to use.
-
-And also please note the following restrictions when using this wrapper:
-
-- All paths in openapi.yml **must use tags** to define API implementations.
-- [`class-validator`](https://www.npmjs.com/package/class-validator) **is automatically referenced** in the generated code, so you must include it as a dependency in your project.
-- Generated controllers use `NestJS` annotations.
-- Generated controllers use `Express` under the hood, so Express-related decorators and behaviors apply.
-- Validation exists for all DTOs.
-- Generated controllers expose one abstract method for each path that must be implemented, otherwise the code will not compile.
-- Integer, number, and boolean path, query, and header parameters are converted from their HTTP string representation. Missing or invalid required parameters return HTTP 400.
-- A single concrete `2xx` response status is applied to the route. Operations with multiple successful statuses or a wildcard `2XX` response are rejected because one static NestJS handler cannot select between them.
-- `HEAD` and `OPTIONS` operations are supported. `TRACE`, cookie parameters, multipart bodies, and URL-encoded form bodies are rejected before generation because they require application-specific NestJS or Express wiring.
-- The generated protected methods always receive `Request` and `Response` as the final required parameters. An override may omit unused trailing parameters, but implementations that declare them must use the generated order and types.
-- Generated DTOs distinguish integers from other numbers, enforce enum membership, validate array elements, and preserve `uniqueItems` as an array with uniqueness validation.
-- Optional non-nullable DTO properties may be omitted but reject an explicit `null`. Nullable properties accept `null`, and required properties are emitted with strict-property-initialization-safe declarations.
-- Nested DTO validation applies when nested values are DTO instances, as expected by `class-validator`; applications constructing DTOs from plain objects must configure their transformation strategy accordingly.
-
-**⚠️ At this moment the wrapper output is equivalent to use:**
-
-```bash
-openapi-generator-cli generate \
--g typescript-nestjs \
--i ../api/openapi.yaml \
--o api/generated/src \
--t api/generated/templates \
---additional-properties=modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api \
---global-property=apis,models
-```
-
-Note that generator (i.e. `-g`) will be always `typescript-nestjs`.
+> This project intentionally favors a Java/Spring Boot-style generated contract
+> over idiomatic handwritten NestJS controllers. It is not a replacement for
+> every `typescript-nestjs` OpenAPI Generator workflow.
 
 ## Installation
 
 Requirements:
 
 - Node.js 24 or newer.
-- Java 11 or newer. CI verifies generation with JDK 17.
+- Java 11 or newer. The main integration suite uses JDK 17, and compatibility
+  tests also cover Java 11 and 25.
+- A NestJS application using the Express platform.
+- `class-validator` available at runtime because generated DTOs import it.
 
-Using `npm`:
+Install the wrapper as a development dependency and `class-validator` as an
+application dependency:
 
 ```bash
+npm install class-validator
 npm install -D @jfrz38/nestjs-open-api-generator-wrapper
 ```
 
-This wrapper is a development-time code generation tool, so it should be installed as a dev dependency.
+By default, the package uses its bundled configuration, which pins
+`@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI Generator 7.28.0.
+An alternative configuration is used only when it is explicitly selected with
+`--generator-config` or the equivalent library option.
 
-The package pins both parts of the generator toolchain: npm launcher `@openapitools/openapi-generator-cli` 2.42.0 and Java OpenAPI Generator 7.14.0. The wrapper always passes its packaged generator configuration explicitly, so an `openapitools.json` in the consuming project cannot change the Java generator version or be created as a generation side effect.
+## Quick start
 
-## Usage
-
-Using `npx`:
+Generate controllers and DTOs from an OpenAPI document:
 
 ```bash
 npx @jfrz38/nestjs-open-api-generator-wrapper \
--i ../api/openapi.yaml \
--o ./api/generated/src
+  --input ./api/openapi.yaml \
+  --output ./src/generated \
+  --clean-output
 ```
 
-> It is recommended to add the generated output folder to `.gitignore`, since generated code usually should not be committed.
->
-> It is also recommended to include the generated output folder in the `include` section of your `tsconfig.json` so TypeScript picks up the generated files during compilation.
->
->```json
->{
->  "include": ["src/**/*.ts", "api/generated/src/**/*.ts"]
->}
->
->```
->
-> Without `--clean-output`, generation writes into the existing output directory: matching files may be overwritten and obsolete files remain. With `--clean-output`, all input paths are validated first, generation is staged in a temporary sibling directory, and the existing output is replaced only after generation succeeds. Filesystem roots, the user home, the current working directory or its ancestors, and directories containing the OpenAPI input are rejected as clean-output targets.
+For a document with a `Users` tag and a `User` schema, the output includes:
 
-Allowed parameters are:
-
-| Parameter                              | Usage                                       | Mandatory | Default            |
-| -------------------------------------- | ------------------------------------------- | --------- | ------------------ |
-| `-i, --input <spec>`                   | Path to OpenAPI spec file or folder         | **Yes**       | —                  |
-| `-o, --output <dir>`                   | Output directory for generated code         | **Yes**       | —                  |
-| `-t, --templates <dir>`                | Path to custom template directory           | No        | Templates bundled with the package |
-| `--additional-properties <properties>` | Pass additional properties to the generator | No        | `modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api`               |
-| `--global-property <property>`         | Set global properties for code generation   | No        | `apis,models`               |
-| `--ignore-file-override <path>`        | Path to an OpenAPI ignore file              | No        | Ignore file bundled with the package      |
-| `--clean-output`                         | Safely replace the output after successful generation | No       | `false` |
-
-Also, default `.openapi-generator-ignore` ignore all except `api` and `model`:
-
-```md
-# Ignore all first-level files
-/*
-
-# Except the folders api/ and model/
-!api/
-!model/
+```text
+src/generated/
+├── api/
+│   └── users.api.ts
+└── model/
+    └── user.dto.ts
 ```
+
+Extend the generated controller and implement its protected methods:
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { UsersApi } from './generated/api/users.api';
+import { UserDto } from './generated/model/user.dto';
+
+@Injectable()
+export class MyUserController extends UsersApi {
+  protected getUsers(): UserDto[] {
+    return [];
+  }
+}
+```
+
+The generated abstract signature includes `Request` and `Response` as its final
+parameters, but an override may omit them when unused. A constructor is also
+unnecessary unless the implementation injects dependencies.
+
+Register `MyUserController` in a NestJS module. The inherited concrete handler
+keeps the route and HTTP behavior aligned with the OpenAPI operation.
+
+Custom NestJS metadata can be declared directly on protected implementations.
+Generated controllers propagate metadata from decorators such as `SetMetadata`,
+`Reflector.createDecorator`, `UseGuards`, and `UseInterceptors` to the concrete
+handler returned by `ExecutionContext.getHandler()`. Each controller instance
+uses an isolated handler, so separate subclasses can declare different values.
+Propagation is enabled by default. Disable it globally for a generation run
+with `--no-handler-metadata-propagation` when compatibility with the previous
+handler behavior is required; regenerate existing controllers after changing
+this option.
+
+See [`example/`](example/) for a complete contract and its generated output.
+
+## How generation works
+
+The wrapper always runs the `typescript-nestjs` generator with bundled
+templates and defaults. It generates only `api/` and `model/` by default.
+
+At the OpenAPI Generator level, those defaults correspond to this invocation
+after copying the bundled templates, ignore file, and pinned
+`openapitools.json` to the paths shown:
+
+```bash
+openapi-generator-cli --openapitools ./openapitools.json generate \
+  --generator-name typescript-nestjs \
+  --input-spec ./api/openapi.yaml \
+  --output ./src/generated \
+  --template-dir ./openapi-templates \
+  --ignore-file-override ./.openapi-generator-ignore \
+  --additional-properties=modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api \
+  --global-property=apis,models
+```
+
+The wrapper additionally performs input and contract validation, selects the
+bundled generator configuration by default, and applies safe output replacement
+when `--clean-output` is enabled.
+
+Generated controllers:
+
+- expose one protected abstract method for every tagged operation;
+- contain the concrete NestJS route handler and decorators;
+- pass Express `Request` and `Response` as the final method parameters;
+- convert integer, number, and boolean path, query, and header values;
+- return HTTP 400 for missing or invalid required parameters;
+- preserve the single declared concrete `2xx` response status.
+
+Generated DTOs:
+
+- use `class-validator` decorators;
+- distinguish integers from other numbers;
+- enforce enum membership, nested values, array elements, and `uniqueItems`;
+- distinguish optional properties from nullable properties;
+- compile with strict property initialization.
+
+Every operation must have a tag because tags determine the generated controller
+classes.
+
+## CLI reference
+
+```text
+nestjs-openapi-wrapper --input <spec> --output <dir> [options]
+```
+
+| Option | Required | Default | Description |
+| --- | --- | --- | --- |
+| `-i, --input <spec>` | Yes | — | OpenAPI file |
+| `-o, --output <dir>` | Yes | — | Generated output directory |
+| `-t, --templates <dir>` | No | Bundled templates | Custom Mustache templates |
+| `--additional-properties <value>` | No | `modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api` | OpenAPI Generator additional properties |
+| `--global-property <value>` | No | `apis,models` | OpenAPI Generator global properties |
+| `--ignore-file-override <path>` | No | Bundled ignore file | Custom OpenAPI ignore file |
+| `--no-handler-metadata-propagation` | No | Propagation enabled | Generate controllers without copying application method metadata to route handlers |
+| `--generator-config <path>` | No | Bundled `openapitools.json` | Custom OpenAPI Generator configuration file |
+| `--clean-output` | No | `false` | Safely replace the output after successful generation |
+
+Select a consumer-owned OpenAPI Generator configuration explicitly:
+
+```bash
+nestjs-openapi-wrapper \
+  --input ./api/openapi.yaml \
+  --output ./src/generated \
+  --generator-config ./config/openapitools.json
+```
+
+The wrapper does not discover an `openapitools.json` from the consumer's current
+directory. Without this option, it always uses the file bundled in the package.
+The supplied path must identify an accessible file.
+
+The library API exposes the same opt-in behavior:
+
+```ts
+import { generate } from '@jfrz38/nestjs-open-api-generator-wrapper';
+
+generate(
+  { specPath: './api/openapi.yaml', outputDir: './src/generated' },
+  { generatorConfigPath: './config/openapitools.json' },
+);
+```
+
+Alternative OpenAPI Generator configurations and versions are the consumer's
+responsibility. They may be incompatible with the wrapper's templates or
+generated contract and are not part of the wrapper's officially tested
+compatibility guarantees. Those guarantees apply to the bundled configuration
+and pinned version.
+
+Without `--clean-output`, generation writes into the existing directory:
+matching files can be overwritten while obsolete files remain.
+
+With `--clean-output`, the wrapper validates every input first, generates into a
+temporary sibling directory, and replaces the destination only after generation
+succeeds. It rejects filesystem roots, the user home, the current working
+directory and its ancestors, and output directories containing the OpenAPI
+input.
+
+Library consumers can select the same compatibility behavior explicitly:
+
+```ts
+generate(
+  { specPath: './api/openapi.yaml', outputDir: './src/generated' },
+  { propagateHandlerMetadata: false },
+);
+```
+
+The setting applies to the whole generation run. It does not add a runtime
+switch or per-controller configuration.
+
+Add generated sources to the consuming application's TypeScript configuration:
+
+```json
+{
+  "include": ["src/**/*.ts", "src/generated/**/*.ts"]
+}
+```
+
+Whether generated files belong in version control depends on the deployment
+workflow. Ignore them when every build regenerates them; commit them when the
+build environment does not run Java and generation is an explicit reviewed
+step.
 
 ## Supported OpenAPI contract
 
-The integration suite covers OpenAPI 3.0.3 and OpenAPI 3.1.0 documents. Swagger
-2.0 is not part of the supported wrapper contract, even when the underlying
-generator can parse it.
+The integration suite covers OpenAPI 3.0.3 and 3.1.0. Swagger 2.0 is outside the
+supported wrapper contract, even if the underlying generator can parse it.
 
-- HTTP operations: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and
-  `OPTIONS`. `TRACE` is rejected before generation.
-- Parameters: path, query, and header parameters are supported. Cookie
-  parameters are rejected because they require application-specific middleware.
-- Request bodies: JSON bodies are supported. `multipart/form-data` and
-  `application/x-www-form-urlencoded` are rejected before generation.
-- Responses: an operation may declare one concrete `2xx` response for the
-  generated static NestJS status. Multiple successful responses and wildcard
-  `2XX` responses are rejected.
-- Schemas: generated DTOs support typed `additionalProperties` maps and `allOf`
-  inheritance. Validation metadata is generated for inherited properties as
-  exposed by OpenAPI Generator.
-- Nested validation: `class-validator` validates nested DTO instances. Turning
-  plain JSON objects into those instances remains the consuming application's
-  responsibility.
+| Area | Supported contract |
+| --- | --- |
+| HTTP methods | `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS` |
+| Parameters | Path, query, and header parameters |
+| Request bodies | JSON |
+| Responses | One concrete `2xx` response per operation |
+| Schemas | DTO validation, typed `additionalProperties` maps, and `allOf` inheritance |
 
-These are the tested wrapper guarantees, not the complete feature set of the
-underlying OpenAPI Generator. Generation fails early for the unsupported
-controller constructs listed above; other OpenAPI features may retain the
-behavior of the pinned `typescript-nestjs` generator.
+Generation rejects these constructs with an actionable error:
 
-## Upgrading OpenAPI Generator
+- `TRACE`;
+- cookie parameters;
+- `multipart/form-data`;
+- `application/x-www-form-urlencoded`;
+- wildcard `2XX` responses or operations with multiple successful responses.
 
-Generator upgrades are intentional because a new Java generator version can change emitted source code:
+Nested validation applies when nested values are DTO instances, as required by
+`class-validator`. Applications receiving plain objects must configure their
+transformation strategy, commonly through NestJS `ValidationPipe`.
 
-1. Change the version in `wrapper/openapitools.json`.
-2. If the npm launcher also needs an upgrade, update `wrapper/package.json` and `wrapper/pnpm-lock.yaml` with pnpm.
-3. Run `make build`, `make test`, and `make test-integration`.
-4. Review all generated-output and integration-expectation changes before accepting them.
-5. Run `make generate-example` only after accepting the new output, then commit the configuration, tests, and intentional generated changes together.
-
-## Maintainer release process
-
-A push to `main` runs the package smoke test and the integration suite before a
-GitHub Release is created. The release workflow builds one npm tarball, verifies
-it from a clean consumer project, records its SHA-256 checksum, and attaches both
-files to the release. If the version tag already points to another commit, release
-creation fails instead of moving or reusing that tag.
-
-Publishing to npm is a separate manual workflow:
-
-1. Open the **Publish Release** workflow from `main`.
-2. Enter the explicit GitHub Release tag, such as `v1.2.3`.
-3. Approve the protected `npm` environment when prompted.
-
-The publication workflow downloads and verifies the release asset; it does not
-rebuild the package. npm therefore receives the exact tarball that passed the
-release checks. Publication uses npm trusted publishing with provenance, so the
-GitHub `npm` environment and the npm trusted publisher must both authorize
-`.github/workflows/npm_publish.yml` from `main`.
-
-## Why I use it
-
-I created this wrapper with custom templates and classes because I was not satisfied with the default output of `openapi-generator`.
-
-Coming from a `Spring Boot–style mindset`, I missed having a strict contract enforcement: generated controllers should make it mandatory to implement every OpenAPI-defined endpoint, while DTOs should always reflect the external contract.
-
-The main goal of this project is to increase development safety by relying on generated code as much as possible.  
-More importantly, it enforces a clear **separation of concerns**: application logic stays in your codebase, while all external-facing contracts (controllers, DTOs, validation rules) are generated from OpenAPI.
-
-The generated structure (explained in detail with code in [examples](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/tree/develop/example)) allow to apply a **Clean Architecture** approach: place DTOs and Controllers in the `infrastructure` layer, and simply map them to your application models where needed.
-
-## Generated Folder Structure
-
-Generated folder structure is not as clean as could be but as it is auto-generated can be enough.
-
-```bash
-└── path/
-    └── generated/
-        ├── api/
-        │   ├── tag_1.api.ts
-        │   ├── tag_2.api.ts
-        │   └── ...
-        └── model/
-            ├── model_1_dto.dto.ts
-            ├── model_2_dto.dto.ts
-            └── ...
-```
-
-## Generation example
-
-Complete code generation and a bigger explanation is into [example folder](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/tree/develop/example)
+These are the wrapper's tested guarantees, not the complete feature set of the
+pinned `typescript-nestjs` generator.
 
 ## Using in production
 
-To deploy an application using this wrapper, you must ensure that the generated code is available during the build process. There are three ways to achieve this, with the **Integrated Multi-stage Build** being the recommended approach for automated pipelines.
+The generated source must be available before the NestJS application is
+compiled. Generate it during the build, or provide previously generated and
+reviewed files as an explicit build input.
 
-### Integrated Multi-stage Build (Recommended)
+### Generate during the Docker build
 
-This is the most robust workflow. It automates code generation within the Docker build process, ensuring API implementation always stays in sync with OpenAPI spec.
+A multi-stage build can run the wrapper with Java and development dependencies,
+compile the generated source, and copy only runtime dependencies and `dist` into
+the final image.
 
-Since the wrapper requires both Java (for OpenAPI Generator) and NodeJS (to run the wrapper and in the end node is mandatory to run NestJS), we use a multi-stage Dockerfile. This allows us to "inject" a modern NodeJS environment into the official OpenAPI image and then discard the heavy Java dependencies, resulting in a slim, production-ready image.
+The example below assumes this layout:
 
-You can use a Dockerfile like this when generating during image build:
+```text
+.
+├── Dockerfile
+├── api/
+│   └── openapi.yaml
+└── code/
+    ├── package.json
+    ├── pnpm-lock.yaml
+    ├── pnpm-workspace.yaml
+    ├── src/
+    └── tsconfig.json
+```
+
+The application `package.json` defines these scripts:
+
+```json
+{
+  "packageManager": "pnpm@11.1.3",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "generate:openapi": "nestjs-openapi-wrapper --input ../api/openapi.yaml --output ./src/generated --clean-output"
+  }
+}
+```
+
+pnpm 11 requires build scripts to be explicitly allowed. Keep the OpenAPI
+launcher in `code/pnpm-workspace.yaml`:
+
+```yaml
+allowBuilds:
+  '@nestjs/core': true
+  '@openapitools/openapi-generator-cli': true
+```
+
+Use a Dockerfile like this:
 
 ```Dockerfile
-# STAGE 1: API Generation
-FROM openapitools/openapi-generator-cli:v7.14.0 AS generator
+# syntax=docker/dockerfile:1.7
 
-# Inject the pinned Node.js toolchain used to run the wrapper
-COPY --from=node:24.11.0-bookworm-slim /usr/local/bin/node /usr/local/bin/
-COPY --from=node:24.11.0-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
-    ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+# Shared Node.js and pnpm toolchain for dependency, generation, and build stages.
+# The digest makes the build reproducible across supported platforms.
+FROM node:24-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623 AS base
 
-WORKDIR /usr/src/app
+ARG PNPM_VERSION=11.1.3
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+ENV CI=true
 
-# Install dev-dependencies to access the wrapper
-COPY code/package*.json ./
-RUN npm ci --include=dev --no-scripts
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+WORKDIR /usr/src/app/code
 
-# Copy API spec. This folder must contains openapi.yaml
-COPY api/ ./api
+# Install all dependencies, including the wrapper and build tools.
+# Copy manifests first so application source changes reuse this layer.
+FROM base AS dependencies
+COPY code/package.json code/pnpm-lock.yaml code/pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile
 
-# Execute the generation
-RUN npx @jfrz38/nestjs-open-api-generator-wrapper -i ./api/openapi.yaml -o ./generated/src
+# Create a separate production-only dependency tree for the runtime image.
+# Installing it independently avoids copying or pruning development dependencies.
+FROM base AS production-dependencies
+COPY code/package.json code/pnpm-lock.yaml code/pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --prod --frozen-lockfile
 
+# Java is needed only while OpenAPI Generator creates the TypeScript sources.
+# This stage is discarded after its generated output is copied into the builder.
+FROM dependencies AS generator
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends default-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
 
-# STAGE 2: Application Build
-FROM node:24.11.0-bookworm-slim AS builder
+# Copy the contract separately so only contract changes invalidate generation.
+COPY api/openapi.yaml /usr/src/app/api/openapi.yaml
+RUN pnpm run generate:openapi
 
-WORKDIR /usr/src/app
-
-COPY code/package*.json ./
-RUN npm ci
+# Compile the application against the sources produced in the generator stage.
+FROM dependencies AS builder
 COPY code/ ./
+COPY --from=generator /usr/src/app/code/src/generated ./src/generated
+RUN pnpm run build
 
-# Sync the generated sources into the NestJS project
-COPY --from=generator /usr/src/app/generated/src ./api/generated/src
+# Start again from a smaller Node.js image. Java, pnpm, source files, the
+# generator, and development dependencies are not copied into this stage.
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS production
 
-# Compile
-RUN npm run build
+ENV NODE_ENV=production
+WORKDIR /usr/src/app/code
 
+# Copy only the dependencies and compiled files required at runtime.
+COPY --from=production-dependencies --chown=node:node /usr/src/app/code/node_modules ./node_modules
+COPY --from=builder --chown=node:node /usr/src/app/code/dist ./dist
+COPY --chown=node:node code/package.json ./
 
-# STAGE 3: Final production image
-FROM node:24.11.0-alpine3.22
-
-WORKDIR /usr/src/app
-
-# Since generator is already executed, only production dependencies are installed
-COPY code/package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-
-# Bring back files from builder stage
-COPY --from=builder /usr/src/app/dist ./dist
-
-# Do whatever else you want
-# ...
-
-
-CMD ["node", "dist/main.js"] 
+# Run the application without root privileges.
+USER node
+EXPOSE 3000
+CMD ["node", "dist/main.js"]
 ```
 
-### Alternative workflows
+Java, the generator, and development dependencies remain outside the production
+image. Adapt the source paths, build command, runtime assets, port, and entry
+point to the consuming application.
 
-If the integrated build does not fit your requirements, you may consider these alternatives:
+The Node images are pinned by multi-platform digest for reproducible builds.
+Update their tags and digests deliberately to receive Node and Debian security
+updates.
 
-- **Local generation**: The easiest production workflow is to generate the `api` and `model` files locally and commit the generated output to version control. This avoids the need for Java in your CI/CD pipeline but requires manual updates whenever the OpenAPI spec changes.
-- **Direct official CLI usage**: If you want to use the official generator, this repo still provides the templates and configuration needed for the same output. Just copy custom templates [available in this location](https://github.com/jfrz38/nestjs-openapi-generator-wrapper/tree/main/wrapper/src/templates) and run the equivalent command explained above:
+### Other deployment workflows
 
-```bash
-openapi-generator-cli generate \
--g typescript-nestjs \
--i ../api/openapi.yaml \
--o api/generated/src \
--t api/generated/templates \
---additional-properties=modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api \
---global-property=apis,models
-```
+- **Generate before the image build:** commit or otherwise provide reviewed
+  generated sources, then build without Java.
+- **Use OpenAPI Generator directly:** copy the templates from
+  [`wrapper/src/templates`](wrapper/src/templates) and reproduce the defaults
+  from [`wrapper/src/config/default-config.ts`](wrapper/src/config/default-config.ts).
 
-Default templates currently overrides these ones:
+## License
 
-- `api.service.mustache`
-- `model.mustache`
-- `modelGeneric.mustache`
-- `modelGenericEnums.mustache`
+Licensed under the [MIT License](LICENSE).

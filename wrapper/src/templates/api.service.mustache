@@ -17,6 +17,18 @@ import { {{classname}} } from '../{{filename}}';
 @Nest.UsePipes(Nest.ValidationPipe)
 export abstract class {{classname}} {
 
+  {{^xNestjsWrapperDisableHandlerMetadataPropagation}}
+  constructor() {
+  {{#operation}}
+    this.do{{#lambda.pascalcase}}{{{operationId}}}{{/lambda.pascalcase}} = bindGeneratedHandlerMetadata(
+      this,
+      this.do{{#lambda.pascalcase}}{{{operationId}}}{{/lambda.pascalcase}},
+      "{{{operationId}}}"
+    );
+  {{/operation}}
+  }
+  {{/xNestjsWrapperDisableHandlerMetadataPropagation}}
+
   {{#operations}}
   {{#operation}}
   protected abstract {{operationId}}({{#allParams}}{{paramName}}: {{{dataType}}}{{^required}} | undefined{{/required}}, {{/allParams}}request: Request, response: Response): {{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}} | Promise<{{#returnType}}{{{returnType}}}{{/returnType}}{{^returnType}}void{{/returnType}}>;
@@ -50,6 +62,44 @@ export abstract class {{classname}} {
   {{/operation}}
 }
 {{/operations}}
+
+{{^xNestjsWrapperDisableHandlerMetadataPropagation}}
+function bindGeneratedHandlerMetadata<TArguments extends unknown[], TResult>(
+    instance: object,
+    generatedHandler: (...args: TArguments) => TResult,
+    implementationName: string
+): (...args: TArguments) => TResult {
+    const implementation = Reflect.get(instance, implementationName);
+
+    if (typeof implementation !== 'function') {
+        return generatedHandler;
+    }
+    const implementationMetadataKeys = Reflect.getOwnMetadataKeys(implementation);
+    if (implementationMetadataKeys.length === 0) {
+        return generatedHandler;
+    }
+
+    const boundHandler = generatedHandler.bind(instance);
+    copyOwnMetadata(implementation, boundHandler, implementationMetadataKeys);
+    copyOwnMetadata(generatedHandler, boundHandler);
+
+    return boundHandler;
+}
+
+function copyOwnMetadata(
+    source: Function,
+    target: Function,
+    metadataKeys = Reflect.getOwnMetadataKeys(source)
+): void {
+    for (const metadataKey of metadataKeys) {
+        Reflect.defineMetadata(
+            metadataKey,
+            Reflect.getOwnMetadata(metadataKey, source),
+            target
+        );
+    }
+}
+{{/xNestjsWrapperDisableHandlerMetadataPropagation}}
 
 /**
 * Path decorators to implement path automatically

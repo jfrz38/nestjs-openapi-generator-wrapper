@@ -26,6 +26,7 @@ describe('CLI', () => {
         const additionalProperties = 'ap';
         const globalProperty = 'gp';
         const generatorIgnoreFile = 'gif';
+        const generatorConfigPath = 'openapitools.custom.json';
         const isCleanOutputEnabled = true;
 
         process.argv.push(
@@ -35,6 +36,7 @@ describe('CLI', () => {
             '--additional-properties', additionalProperties,
             '--global-property', globalProperty,
             '--ignore-file-override', generatorIgnoreFile,
+            '--generator-config', generatorConfigPath,
             '--clean-output'
         );
 
@@ -49,9 +51,28 @@ describe('CLI', () => {
             additionalProperties,
             globalProperty,
             generatorIgnoreFile,
-            isCleanOutputEnabled
+            generatorConfigPath,
+            isCleanOutputEnabled,
+            propagateHandlerMetadata: true
         }
         expect(generate).toHaveBeenNthCalledWith(1, expectedRequiredOptions, expectedOptionalOptions);
+    });
+
+    it('can disable generated handler metadata propagation', () => {
+        const { generate } = require('../../src/index');
+
+        process.argv.push(
+            '-i', 'spec.yaml',
+            '-o', 'dist/generated',
+            '--no-handler-metadata-propagation'
+        );
+
+        require('../../src/bin/generate');
+
+        expect(generate).toHaveBeenCalledWith(
+            expect.any(Object),
+            expect.objectContaining({ propagateHandlerMetadata: false })
+        );
     });
 
     it('exits if required options are missing', () => {

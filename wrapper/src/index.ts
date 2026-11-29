@@ -14,10 +14,13 @@ import { DefaultConfig } from './config/default-config';
 import { assertSupportedControllerContract } from './contract/validate-controller-contract';
 import { OptionalOptions, RequiredOptions } from './types/types';
 
-type ResolvedOptions = Required<OptionalOptions> & RequiredOptions & {
+type ResolvedOptions = Required<Omit<OptionalOptions, 'generatorConfigPath'>> & RequiredOptions & {
     generatorConfigPath: string;
     generatorPath: string;
 };
+
+const DISABLE_HANDLER_METADATA_PROPAGATION_PROPERTY =
+    'xNestjsWrapperDisableHandlerMetadataPropagation';
 
 export function generate(mandatoryOptions: RequiredOptions, optionalOptions?: OptionalOptions) {
     const options = resolveAndValidateOptions(mandatoryOptions, new DefaultConfig(optionalOptions));
@@ -36,7 +39,7 @@ export function generate(mandatoryOptions: RequiredOptions, optionalOptions?: Op
 
 function resolveAndValidateOptions(
     mandatoryOptions: RequiredOptions,
-    optionalOptions: Required<OptionalOptions>
+    optionalOptions: DefaultConfig
 ): ResolvedOptions {
     if (!mandatoryOptions.outputDir?.trim()) {
         throw new Error('Output directory must not be empty.');
@@ -46,7 +49,9 @@ function resolveAndValidateOptions(
     const specPath = resolveRequiredPath(mandatoryOptions.specPath, 'OpenAPI input', outputDir);
     const templateDir = resolveRequiredPath(optionalOptions.templateDir, 'Template directory', outputDir);
     const generatorIgnoreFile = resolveRequiredPath(optionalOptions.generatorIgnoreFile, 'Generator ignore file', outputDir);
-    const generatorConfigPath = resolve(__dirname, '..', 'openapitools.json');
+    const generatorConfigPath = optionalOptions.generatorConfigPath === undefined
+        ? resolve(__dirname, '..', 'openapitools.json')
+        : resolveRequiredPath(optionalOptions.generatorConfigPath, 'OpenAPI Generator configuration', outputDir);
     const runtimePath = resolve(process.execPath);
 
     assertFile(specPath, 'OpenAPI input', outputDir);
@@ -55,6 +60,7 @@ function resolveAndValidateOptions(
     assertFile(generatorIgnoreFile, 'Generator ignore file', outputDir);
     assertFile(generatorConfigPath, 'OpenAPI Generator configuration', outputDir);
     assertFile(runtimePath, 'Node.js runtime', outputDir);
+    assertNoReservedAdditionalProperties(optionalOptions.additionalProperties, outputDir);
 
     let generatorPath: string;
     try {
@@ -77,6 +83,19 @@ function resolveAndValidateOptions(
         generatorConfigPath,
         generatorPath
     };
+}
+
+function assertNoReservedAdditionalProperties(additionalProperties: string, outputDir: string) {
+    const propertyNames = additionalProperties
+        .split(',')
+        .map((property) => property.split('=', 1)[0].trim());
+
+    if (propertyNames.includes(DISABLE_HANDLER_METADATA_PROPAGATION_PROPERTY)) {
+        throw new Error(
+            `Cannot generate into '${outputDir}': additional property ` +
+            `'${DISABLE_HANDLER_METADATA_PROPAGATION_PROPERTY}' is reserved by the wrapper.`
+        );
+    }
 }
 
 function resolveRequiredPath(value: string, label: string, outputDir: string): string {
@@ -212,6 +231,12 @@ function runGenerator(options: ResolvedOptions, outputDir: string) {
     const generatorSpecPath = process.platform === 'win32'
         ? options.specPath.replace(/\\/g, '/')
         : options.specPath;
+    const additionalProperties = [
+        options.additionalProperties,
+        options.propagateHandlerMetadata
+            ? undefined
+            : `${DISABLE_HANDLER_METADATA_PROPAGATION_PROPERTY}=true`
+    ].filter(Boolean).join(',');
     const cmdArguments = [
         options.generatorPath,
         '--openapitools', options.generatorConfigPath,
@@ -220,7 +245,7 @@ function runGenerator(options: ResolvedOptions, outputDir: string) {
         '-g', 'typescript-nestjs',
         '-o', outputDir,
         '-t', options.templateDir,
-        `--additional-properties=${options.additionalProperties}`,
+        `--additional-properties=${additionalProperties}`,
         `--global-property=${options.globalProperty}`,
         `--ignore-file-override=${options.generatorIgnoreFile}`
     ];
