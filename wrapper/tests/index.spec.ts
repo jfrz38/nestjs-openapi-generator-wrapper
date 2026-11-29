@@ -8,7 +8,7 @@ import {
     writeFileSync
 } from 'fs';
 import { homedir, tmpdir } from 'os';
-import { dirname, join, parse, resolve } from 'path';
+import { dirname, join, parse, relative, resolve } from 'path';
 import { generate } from '../src/index';
 import { OptionalOptions, RequiredOptions } from '../src/types/types';
 
@@ -82,6 +82,26 @@ describe('generate', () => {
             `--ignore-file-override=${resolve(generatorIgnoreFile)}`
         ]));
         expect(spawnOptions).toEqual(expect.objectContaining({ stdio: 'inherit' }));
+    });
+
+    it('uses a resolved custom OpenAPI Generator configuration when provided', () => {
+        const generatorConfigPath = join(tempDir, 'openapitools.custom.json');
+        const providedGeneratorConfigPath = relative(process.cwd(), generatorConfigPath);
+        writeFileSync(generatorConfigPath, JSON.stringify({
+            'generator-cli': { version: '7.28.0' }
+        }));
+
+        generate(
+            { specPath, outputDir },
+            { generatorConfigPath: providedGeneratorConfigPath }
+        );
+
+        const args = mockedExecFileSync.mock.calls[0][1] as string[];
+        expect(args.slice(1, 4)).toEqual([
+            '--openapitools',
+            resolve(generatorConfigPath),
+            'generate'
+        ]);
     });
 
     it('warns with the resolved path and preserves obsolete files without clean output', () => {
@@ -233,12 +253,34 @@ describe('generate', () => {
 
     it.each([
         ['template directory', { templateDir: join(tmpdir(), 'missing-wrapper-templates') }, 'Template directory'],
-        ['generator ignore file', { generatorIgnoreFile: join(tmpdir(), 'missing-wrapper-ignore') }, 'Generator ignore file']
+        ['generator ignore file', { generatorIgnoreFile: join(tmpdir(), 'missing-wrapper-ignore') }, 'Generator ignore file'],
+        ['generator configuration', { generatorConfigPath: join(tmpdir(), 'missing-wrapper-openapitools.json') }, 'OpenAPI Generator configuration']
     ])('validates the %s before generation', (_description, options, expectedMessage) => {
         expect(() => generate(
             { specPath, outputDir },
             { ...options, isCleanOutputEnabled: true }
         )).toThrow(expectedMessage);
+
+        expect(mockedExecFileSync).not.toHaveBeenCalled();
+    });
+
+    it('rejects a generator configuration path that is not a file', () => {
+        const generatorConfigPath = join(tempDir, 'openapitools-config');
+        mkdirSync(generatorConfigPath);
+
+        expect(() => generate(
+            { specPath, outputDir },
+            { generatorConfigPath }
+        )).toThrow(`OpenAPI Generator configuration '${resolve(generatorConfigPath)}' must be an accessible file`);
+
+        expect(mockedExecFileSync).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty generator configuration path', () => {
+        expect(() => generate(
+            { specPath, outputDir },
+            { generatorConfigPath: '' }
+        )).toThrow('OpenAPI Generator configuration path must not be empty');
 
         expect(mockedExecFileSync).not.toHaveBeenCalled();
     });

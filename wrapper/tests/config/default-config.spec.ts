@@ -10,6 +10,7 @@ describe('DefaultConfig', () => {
         expect(config.additionalProperties).toBe(config['DEFAULTS'].additionalProperties);
         expect(config.globalProperty).toBe(config['DEFAULTS'].globalProperty);
         expect(config.generatorIgnoreFile).toBe(config['DEFAULTS'].generatorIgnoreFile);
+        expect(config.generatorConfigPath).toBeUndefined();
         expect(config.isCleanOutputEnabled).toBe(config['DEFAULTS'].isCleanOutputEnabled);
         expect(config.propagateHandlerMetadata).toBe(config['DEFAULTS'].propagateHandlerMetadata);
     });
@@ -46,6 +47,14 @@ describe('DefaultConfig', () => {
         expect(config.generatorIgnoreFile).toBe(value);
     });
 
+    it('should preserve generatorConfigPath when provided', () => {
+        const value = './openapitools.custom.json';
+
+        const config = new DefaultConfig({ generatorConfigPath: value });
+
+        expect(config.generatorConfigPath).toBe(value);
+    });
+
     it('should override cleanOutput', () => {
         const value = true;
 
@@ -66,6 +75,7 @@ describe('DefaultConfig', () => {
             additionalProperties: 'ap',
             globalProperty: 'gp',
             generatorIgnoreFile: './ignore',
+            generatorConfigPath: './openapitools.custom.json',
             isCleanOutputEnabled: true,
             propagateHandlerMetadata: false,
         }
@@ -75,6 +85,7 @@ describe('DefaultConfig', () => {
         expect(config.additionalProperties).toBe('ap');
         expect(config.globalProperty).toBe('gp');
         expect(config.generatorIgnoreFile).toBe('./ignore');
+        expect(config.generatorConfigPath).toBe('./openapitools.custom.json');
         expect(config.isCleanOutputEnabled).toBe(true);
         expect(config.propagateHandlerMetadata).toBe(false);
     });
@@ -92,6 +103,7 @@ describe('DefaultConfig', () => {
         expect(config.globalProperty).toBe(config['DEFAULTS'].globalProperty);
         expect(config.generatorIgnoreFile).toBe(config['DEFAULTS'].generatorIgnoreFile);
         expect(config.propagateHandlerMetadata).toBe(config['DEFAULTS'].propagateHandlerMetadata);
+        expect(config.generatorConfigPath).toBeUndefined();
     });
 
 });
