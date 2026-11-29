@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 <!-- git-cliff: end of header -->
+## [1.3.0] - 2026-11-29
+
+
+### Added
+- Safely replace generated output
+- Enforce generated controller contracts
+- Allow custom OpenAPI generator configuration (#106)
+
+
+### Fixed
+- Correct package distribution
+- Pin OpenAPI Generator configuration
+- Normalize Windows spec paths
+- Enforce generated DTO validation
+- Generate SWC-compatible UUID types
+- Support NestJS 12 ESM integration
+
+
+### Changed
+- Bump version to 1.2.0
+- Propagate metadata to generated handlers (#107)
+
+* feat: propagate metadata to generated handlers
+
+* feat: add metadata propagation opt-out
+
+
 ## [Unreleased]
 
 
