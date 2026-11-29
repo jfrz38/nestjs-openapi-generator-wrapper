@@ -138,9 +138,9 @@ metadata from the concrete route handler returned by
 `doGetUsers`, not the protected `getUsers` method implemented by the
 application.
 
-Consequently, a custom decorator applied directly to `getUsers` stores metadata
-on the implementation method, where a guard inspecting the HTTP handler will
-not find it:
+Generated controllers automatically copy function metadata from the application
+method to an instance-specific concrete handler. Custom decorators can therefore
+be applied directly to `getUsers`:
 
 ```ts
 @RequiresPermissions('users:read')
@@ -152,55 +152,57 @@ protected getUsers(
 }
 ```
 
-If the guard expects method-level metadata, the decorator can redirect it to
-the generated `do...` handler:
+Application-specific decorators can use the standard NestJS metadata APIs:
 
 ```ts
-import 'reflect-metadata';
+import { SetMetadata } from '@nestjs/common';
 
-const GENERATED_HANDLER_PREFIX = 'do';
-
-export function SetGeneratedHandlerMetadata(
-  metadataKey: string | symbol,
-  metadataValue: unknown,
-): MethodDecorator {
-  return (target, propertyKey) => {
-    if (typeof propertyKey !== 'string') {
-      throw new TypeError('Generated API methods must use string names');
-    }
-
-    const handlerName =
-      GENERATED_HANDLER_PREFIX +
-      propertyKey.charAt(0).toUpperCase() +
-      propertyKey.slice(1);
-    const handler = Reflect.get(target, handlerName);
-
-    if (typeof handler !== 'function') {
-      throw new TypeError(`Generated handler "${handlerName}" was not found`);
-    }
-
-    Reflect.defineMetadata(metadataKey, metadataValue, handler);
-  };
-}
-```
-
-Build application-specific decorators on top of that helper:
-
-```ts
 export const PERMISSIONS_METADATA = Symbol('permissions');
 
 export function RequiresPermissions(
   ...permissions: string[]
 ): MethodDecorator {
-  return SetGeneratedHandlerMetadata(PERMISSIONS_METADATA, permissions);
+  return SetMetadata(PERMISSIONS_METADATA, permissions);
 }
 ```
 
-A guard can then read the value from `context.getHandler()`. This pattern
-assumes one application implementation per generated API class because the
-concrete handler is inherited from that class. If several subclasses need
-different values for the same operation, prefer class-level metadata and have
-the guard inspect both `context.getClass()` and `context.getHandler()`.
+A guard can then read the value from `context.getHandler()`. Each controller
+instance receives its own concrete handlers, so several subclasses of the same
+generated API can use different metadata values without interfering.
+
+This propagation covers metadata stored on the implementation function, as
+done by NestJS `SetMetadata`, `Reflector.createDecorator`, `UseGuards`,
+`UseInterceptors`, `UseFilters`, and `UsePipes`. Class-level metadata continues
+to work normally. Implement decorated operations as prototype methods; metadata
+on arrow-function fields initialized after `super()` is not available while
+the generated base constructor runs. Tools that inspect only class prototypes
+instead of NestJS runtime handlers are outside this guarantee.
+
+Metadata propagation is enabled by default. To preserve the previous generated
+handler behavior for every controller in one generation run, disable it and
+regenerate:
+
+```bash
+npx @jfrz38/nestjs-open-api-generator-wrapper \
+  --input ./example/openapi.yml \
+  --output ./example/generated \
+  --no-handler-metadata-propagation \
+  --clean-output
+```
+
+The library API exposes the equivalent option:
+
+```ts
+generate(
+  { specPath: './example/openapi.yml', outputDir: './example/generated' },
+  { propagateHandlerMetadata: false },
+);
+```
+
+When disabled, decorators on `getUsers` are not copied to `doGetUsers`.
+Class-level metadata still works normally. This is a generation-time,
+all-controllers compatibility option rather than a runtime or per-operation
+switch.
 
 ## What the generated controller owns
 

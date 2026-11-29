@@ -5,6 +5,7 @@ import { join, resolve } from 'path';
 import { tmpdir } from 'os';
 import { validate } from 'class-validator';
 import { generate } from '../../src/index';
+import { OptionalOptions } from '../../src/types/types';
 
 const describeIntegration = process.env.RUN_OPENAPI_INTEGRATION === 'true' ? describe : describe.skip;
 const keepGeneratedOutput = process.env.KEEP_OPENAPI_INTEGRATION_OUTPUT === 'true';
@@ -28,13 +29,13 @@ describeIntegration('template integration', () => {
         rmSync(tempDir, { recursive: true, force: true });
     });
 
-    function generateFixtureOutput(specName: string) {
+    function generateFixtureOutput(specName: string, options?: OptionalOptions) {
         const outputDir = join(tempDir, 'generated');
 
         generate({
             specPath: resolve(__dirname, `fixtures/${specName}`),
             outputDir
-        });
+        }, options);
 
         return outputDir;
     }
@@ -130,6 +131,10 @@ describeIntegration('template integration', () => {
         expect(generatedApi).toContain('@Nest.HttpCode(204)');
         expect(generatedApi).toContain('return Nest.Head(path);');
         expect(generatedApi).toContain('return Nest.Options(path);');
+        expect(generatedApi).toContain('this.doGetWidget = bindGeneratedHandlerMetadata(');
+        expect(generatedApi).toContain(
+            'copyOwnMetadata(implementation, boundHandler, implementationMetadataKeys);'
+        );
         expect(generatedApi).not.toContain('let mode =');
         expect(generatedApi).not.toContain('*/ unexpectedly');
 
@@ -138,6 +143,19 @@ describeIntegration('template integration', () => {
             resolve(__dirname, 'helpers/controller-contract-runner.mjs'),
             join(compiledDir, 'api', 'widgets.api.js')
         ], { stdio: 'inherit' });
+    }, 30_000);
+
+    it('can generate controllers without handler metadata propagation', () => {
+        const outputDir = generateFixtureOutput(
+            'controller-contract.openapi.yml',
+            { propagateHandlerMetadata: false }
+        );
+        const generatedApi = readFileSync(join(outputDir, 'api', 'widgets.api.ts'), 'utf8');
+
+        expect(generatedApi).not.toContain('bindGeneratedHandlerMetadata');
+        expect(generatedApi).not.toContain('constructor()');
+
+        compileGeneratedOutput(outputDir, true);
     }, 30_000);
 
     it('compiles DTOs strictly and enforces OpenAPI validation constraints', async () => {

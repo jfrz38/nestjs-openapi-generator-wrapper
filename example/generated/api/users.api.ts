@@ -19,6 +19,14 @@ import { UserDto } from '../model/user.dto';
 @Nest.UsePipes(Nest.ValidationPipe)
 export abstract class UsersApi {
 
+  constructor() {
+    this.doGetUsers = bindGeneratedHandlerMetadata(
+      this,
+      this.doGetUsers,
+      "getUsers"
+    );
+  }
+
   protected abstract getUsers(request: Request, response: Response): Array<UserDto> | Promise<Array<UserDto>>;
 
   
@@ -32,6 +40,42 @@ export abstract class UsersApi {
       return this.getUsers(request, response);
     }
 
+}
+
+function bindGeneratedHandlerMetadata<TArguments extends unknown[], TResult>(
+    instance: object,
+    generatedHandler: (...args: TArguments) => TResult,
+    implementationName: string
+): (...args: TArguments) => TResult {
+    const implementation = Reflect.get(instance, implementationName);
+
+    if (typeof implementation !== 'function') {
+        return generatedHandler;
+    }
+    const implementationMetadataKeys = Reflect.getOwnMetadataKeys(implementation);
+    if (implementationMetadataKeys.length === 0) {
+        return generatedHandler;
+    }
+
+    const boundHandler = generatedHandler.bind(instance);
+    copyOwnMetadata(implementation, boundHandler, implementationMetadataKeys);
+    copyOwnMetadata(generatedHandler, boundHandler);
+
+    return boundHandler;
+}
+
+function copyOwnMetadata(
+    source: Function,
+    target: Function,
+    metadataKeys = Reflect.getOwnMetadataKeys(source)
+): void {
+    for (const metadataKey of metadataKeys) {
+        Reflect.defineMetadata(
+            metadataKey,
+            Reflect.getOwnMetadata(metadataKey, source),
+            target
+        );
+    }
 }
 
 /**

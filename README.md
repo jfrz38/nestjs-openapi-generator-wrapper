@@ -86,6 +86,16 @@ unnecessary unless the implementation injects dependencies.
 Register `MyUserController` in a NestJS module. The inherited concrete handler
 keeps the route and HTTP behavior aligned with the OpenAPI operation.
 
+Custom NestJS metadata can be declared directly on protected implementations.
+Generated controllers propagate metadata from decorators such as `SetMetadata`,
+`Reflector.createDecorator`, `UseGuards`, and `UseInterceptors` to the concrete
+handler returned by `ExecutionContext.getHandler()`. Each controller instance
+uses an isolated handler, so separate subclasses can declare different values.
+Propagation is enabled by default. Disable it globally for a generation run
+with `--no-handler-metadata-propagation` when compatibility with the previous
+handler behavior is required; regenerate existing controllers after changing
+this option.
+
 See [`example/`](example/) for a complete contract and its generated output.
 
 ## How generation works
@@ -146,6 +156,7 @@ nestjs-openapi-wrapper --input <spec> --output <dir> [options]
 | `--additional-properties <value>` | No | `modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api` | OpenAPI Generator additional properties |
 | `--global-property <value>` | No | `apis,models` | OpenAPI Generator global properties |
 | `--ignore-file-override <path>` | No | Bundled ignore file | Custom OpenAPI ignore file |
+| `--no-handler-metadata-propagation` | No | Propagation enabled | Generate controllers without copying application method metadata to route handlers |
 | `--generator-config <path>` | No | Bundled `openapitools.json` | Custom OpenAPI Generator configuration file |
 | `--clean-output` | No | `false` | Safely replace the output after successful generation |
 
@@ -187,6 +198,18 @@ temporary sibling directory, and replaces the destination only after generation
 succeeds. It rejects filesystem roots, the user home, the current working
 directory and its ancestors, and output directories containing the OpenAPI
 input.
+
+Library consumers can select the same compatibility behavior explicitly:
+
+```ts
+generate(
+  { specPath: './api/openapi.yaml', outputDir: './src/generated' },
+  { propagateHandlerMetadata: false },
+);
+```
+
+The setting applies to the whole generation run. It does not add a runtime
+switch or per-controller configuration.
 
 Add generated sources to the consuming application's TypeScript configuration:
 

@@ -117,6 +117,32 @@ describe('generate', () => {
         expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining(resolve(outputDir)));
     });
 
+    it('passes the internal template flag when handler metadata propagation is disabled', () => {
+        generate(
+            { specPath, outputDir },
+            { propagateHandlerMetadata: false }
+        );
+
+        const args = mockedExecFileSync.mock.calls[0][1] as string[];
+        expect(args).toContain(
+            '--additional-properties=' +
+            'modelFileSuffix=.dto,modelSuffix=Dto,serviceFileSuffix=.api,serviceSuffix=Api,' +
+            'xNestjsWrapperDisableHandlerMetadataPropagation=true'
+        );
+    });
+
+    it('rejects the reserved handler metadata additional property', () => {
+        expect(() => generate(
+            { specPath, outputDir },
+            {
+                additionalProperties:
+                    'custom=true,xNestjsWrapperDisableHandlerMetadataPropagation=true'
+            }
+        )).toThrow('is reserved by the wrapper');
+
+        expect(mockedExecFileSync).not.toHaveBeenCalled();
+    });
+
     it('replaces an existing output only after successful clean generation', () => {
         mkdirSync(outputDir);
         const obsoleteFile = join(outputDir, 'obsolete.ts');

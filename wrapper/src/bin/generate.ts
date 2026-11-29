@@ -14,6 +14,7 @@ program
   .option('--additional-properties <properties>', 'Additional properties')
   .option('--global-property <property>', 'Global property')
   .option('--ignore-file-override <path>', 'OpenApi ignore file path')
+  .option('--no-handler-metadata-propagation', 'Do not propagate application method metadata to generated handlers')
   .option('--generator-config <path>', 'OpenAPI Generator configuration file path')
   .option('--clean-output', 'Remove and overwrite the output directory');
 
@@ -36,7 +37,8 @@ const optionalOptions: OptionalOptions = {
   globalProperty: options.globalProperty,
   generatorIgnoreFile: options.ignoreFileOverride,
   generatorConfigPath: options.generatorConfig,
-  isCleanOutputEnabled: options.cleanOutput
+  isCleanOutputEnabled: options.cleanOutput,
+  propagateHandlerMetadata: options.handlerMetadataPropagation
 };
 
 generate(requiredOptions, optionalOptions);

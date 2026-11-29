@@ -5,6 +5,7 @@ export type OptionalOptions = {
     generatorIgnoreFile?: string;
     generatorConfigPath?: string;
     isCleanOutputEnabled?: boolean;
+    propagateHandlerMetadata?: boolean;
 }
 
 export type RequiredOptions = {
