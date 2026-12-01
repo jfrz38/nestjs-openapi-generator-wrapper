@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "@openapitools/openapi-generator-cli": "2.42.0",
-    "commander": "15.0.0",
+    "commander": "15.1.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
