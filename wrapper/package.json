@@ -54,17 +54,17 @@
     "node": ">=24.0.0"
   },
   "dependencies": {
-    "@openapitools/openapi-generator-cli": "2.43.0",
+    "@openapitools/openapi-generator-cli": "2.45.0",
     "commander": "15.1.0",
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@nestjs/common": "12.6.0",
-    "@nestjs/core": "12.6.0",
-    "@nestjs/platform-express": "12.6.0",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
     "@types/express": "5.0.6",
     "@types/jest": "30.0.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "@typescript/native": "npm:typescript@7.0.2",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
